@@ -5,7 +5,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--pad:clamp(22px,3.1vw,56px);--cream:#fff8e5}
 body{margin:0;color:#fffdf5;user-select:none;overflow:hidden;overscroll-behavior:none;background:#172341;font-family:"Segoe UI","Microsoft Yahei",sans-serif}
-#ocean,#hud,#loading{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#island-stage{position:fixed;top:0;left:0;width:100%;height:100%;overflow:hidden;transform-origin:0 0}
+#ocean,#hud,#loading{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #ocean{cursor:grab}#ocean:active{cursor:grabbing}
 #hud{pointer-events:none;transition:opacity .55s;background:linear-gradient(180deg,#13193240,transparent 19%,transparent 76%,#06152e47)}
 header,footer{position:absolute;left:var(--pad);right:var(--pad);display:flex;align-items:center;justify-content:space-between}
@@ -61,7 +62,7 @@ header .row{gap:10px}
 #message.show{opacity:1;transform:translate(-50%,0)}
 #hint{position:absolute;bottom:13.8%;left:50%;transform:translateX(-50%);letter-spacing:.13em;white-space:nowrap;font-size:12px;opacity:.89;text-shadow:0 1px 4px #07142a,0 0 12px #091b32;transition:opacity .9s}
 #loading{display:grid;place-content:center;letter-spacing:.3em;background:#152443;transition:opacity .8s;font:17px "SimSun",serif;pointer-events:none}
-#flash{position:fixed;inset:0;background:white;pointer-events:none;opacity:0;transition:opacity .48s}
+#flash{position:absolute;inset:0;background:white;pointer-events:none;opacity:0;transition:opacity .48s}
 @media(hover:hover){
 button.glass:hover,#weather button:not(.active):hover,#play:hover{background:#324560bd;transform:translateY(-2px)}
 #view:hover{background:white}
@@ -80,8 +81,37 @@ footer{flex-direction:column-reverse;gap:12px;bottom:max(20px,env(safe-area-inse
 }
 @media(max-width:378px){.actions button{gap:5px;padding:0 10px;font-size:13px}.actions svg{width:21px}}
 @media(max-height:550px){header{top:10px}footer{bottom:10px}#hint{display:none}.brand{transform:scale(.8);transform-origin:0 center}}
+.mobile{container-type:size;--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+.mobile.turned{transform:translateX(100vw) rotate(90deg);--l:env(safe-area-inset-top,0px);--r:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-right,0px);--b:env(safe-area-inset-left,0px)}
+.mobile header,.mobile footer{left:max(var(--pad),var(--l) + 6px);right:max(var(--pad),var(--r) + 6px)}
+.mobile header{top:max(10px,var(--t) + 4px)}
+.mobile footer{bottom:max(10px,var(--b) + 4px);flex-direction:row;gap:10px}
+.mobile #player{right:max(var(--pad),var(--r) + 6px);width:min(330px,100% - var(--l) - var(--r) - 28px)}
+.mobile input[type=range]{touch-action:none}
+@container (max-height:550px) or (max-width:900px){
+ #hud{--pad:14px}
+ .brand{gap:7px;transform:none}.brand svg{width:34px;height:37px}h1{font-size:20px;margin-bottom:3px}small{font-size:6px}
+ header .row,.row{gap:7px}header .glass{width:36px;height:36px}
+ .adjust{flex:1;min-width:0;max-width:435px;width:auto}
+ #timebar{gap:8px;padding:0 12px 0 7px;min-width:0;flex:1;height:40px}
+ #range{flex:1;min-width:0;width:100%}#clock{font-size:14px}#play{flex:none;width:26px;height:26px}
+ #weather{padding:3px;gap:0;height:40px}#weather button{width:33px;height:33px}#weather svg{width:18px;height:18px}
+ .actions{flex:none}.actions button{height:40px;gap:5px;padding:0 12px;font-size:13px;letter-spacing:.04em;white-space:nowrap}
+ .actions svg{width:20px;height:20px}
+ #hint{display:none}#message{top:16%;font-size:12px;padding:7px 14px}
+ #player{top:max(54px,var(--t) + 48px);padding:10px 13px;max-height:calc(100% - 62px - var(--t) - var(--b));overflow-y:auto}
+ .player-head{margin-bottom:6px}.player-title{font-size:17px}.player-kicker,.player-foot{display:none}
+ .track{padding:5px 9px}.player-controls{margin-top:7px}
+}
+@container (max-width:710px){
+ .actions button{width:40px;font-size:0;letter-spacing:0;padding:0;gap:0}
+}
+@container (max-width:510px){
+ .mobile footer{flex-direction:column-reverse;gap:5px}.adjust{width:100%}
+}
 </style></head>
 <body>
+<div id="island-stage">
 <canvas id="ocean" aria-label="可拖动和缩放的三维海岛"></canvas>
 <div id="hud">
 <header>
@@ -110,6 +140,7 @@ footer{flex-direction:column-reverse;gap:12px;bottom:max(20px,env(safe-area-inse
 <div class="row actions"><button class="glass" id="kitty"></button><button class="glass" id="call"></button><button class="glass" id="view"></button></div>
 </footer>
 </div><div id="loading">正在靠岸 …</div><div id="flash"></div>
+</div>
 <script>
 window.addEventListener('error',()=>{if(!window.ready){const e=document.querySelector('#loading');e.style.cssText='text-align:center;padding:30px;line-height:2';e.textContent='未能启动 3D 画面。请用开启了硬件加速、支持 WebGL 2 的新版 Chrome 或 Edge 打开。'}})
 </script>
@@ -1011,9 +1042,18 @@ function visit(now){
 }
 
 
-let W,H
+let W,H,turned
+const islandStage=document.getElementById('island-stage')
+const touchScreen=matchMedia('(pointer:coarse)')
 function size(){
- W=innerWidth;H=innerHeight
+ const mobile=touchScreen.matches||navigator.maxTouchPoints>0&&Math.min(innerWidth,innerHeight)<=600
+ turned=mobile&&innerHeight>innerWidth
+ W=turned?innerHeight:innerWidth
+ H=turned?innerWidth:innerHeight
+ islandStage.classList.toggle('mobile',mobile)
+ islandStage.classList.toggle('turned',turned)
+ islandStage.style.width=W+'px'
+ islandStage.style.height=H+'px'
  let d=Math.min(devicePixelRatio,1.75,Math.sqrt(2650000/(W*H)))
  renderer.setSize(W*d,H*d,false)
  frame.setSize(Math.floor(W*d),Math.floor(H*d));reflection.setSize(Math.floor(W*d*.59),Math.floor(H*d*.59))
@@ -1322,12 +1362,18 @@ function magnify(scale,x,y){
 }
 const points=new Map()
 let lastTap=null,pinch=null
+// Invert the stage's clockwise quarter turn before picking or tracking fingers.
+function scenePoint(e){
+ return turned?{x:e.clientY,y:H-e.clientX}:{x:e.clientX,y:e.clientY}
+}
+addEventListener('resize',()=>{points.clear();lastTap=pinch=null})
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onpointerdown=e=>{
  resetGesture()
  canvas.setPointerCapture(e.pointerId)
  let panMode=e.button===2||e.button===1||e.shiftKey
- points.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,panMode,moved:panMode})
+ const {x,y}=scenePoint(e)
+ points.set(e.pointerId,{x,y,sx:x,sy:y,panMode,moved:panMode})
  if(points.size===2){
   let [a,b]=points.values()
   pinch={x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,span:Math.hypot(a.x-b.x,a.y-b.y),locked:catLock}
@@ -1342,7 +1388,7 @@ function finishPointer(e){
  if(!p)return
  if(!points.size)canvas.style.cursor=clean?'none':'grab'
  if(e.type!=='pointerup'||p.moved||e.button!==0)return
- let x=e.clientX,y=e.clientY,now=performance.now()
+ let {x,y}=scenePoint(e),now=performance.now()
  if(catLock&&pickPoint(x,y)?.kitty){meow();return}
  if(lastTap&&now-lastTap.time<320&&Math.hypot(x-lastTap.x,y-lastTap.y)<14){
   lastTap=null;clearTimeout(clickTimer);theater(!clean);return
@@ -1354,7 +1400,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=finishPoin
 canvas.onpointermove=e=>{
  let p=points.get(e.pointerId)
  if(!p)return
- let x=e.clientX,y=e.clientY,dx=x-p.x,dy=y-p.y
+ let {x,y}=scenePoint(e),dx=x-p.x,dy=y-p.y
  if(!p.moved&&Math.hypot(x-p.sx,y-p.sy)<4)return
  p.moved=true;if(points.size<2||!catLock)interrupt()
  if(points.size>1){
@@ -1378,7 +1424,7 @@ canvas.onpointermove=e=>{
 let wx=0,wy=0
 canvas.onwheel=e=>{
  dismiss();e.preventDefault();if(!catLock)interrupt()
- let now=performance.now(),x=e.clientX,y=e.clientY
+ let now=performance.now(),{x,y}=scenePoint(e)
  if((now-wheelAt>360&&!anchor?.kitty)||Math.hypot(x-wx,y-wy)>14||(anchor&&e.deltaY>0)){
   anchor=startZoom(x,y,e.deltaY<0)
   wx=x;wy=y
